@@ -33,7 +33,7 @@ else:  # QPSK
         for i in range(0, len(bits), 2):
             idx = bits[i]*2 + bits[i+1]
             syms.append(gray[idx])
-        return np.array(syms) / np.sqrt(2)      # нормировка мощности = 1
+        return np.array(syms) / np.sqrt(2)
     const_points = np.array([-1-1j, -1+1j, 1-1j, 1+1j]) / np.sqrt(2)
     Es = 1.0
 
@@ -45,27 +45,22 @@ def steering_vector(N):
 # ---------------------- Генерация созвездий (п.6) ----------------------
 def generate_constellation(N_ant):
     a = steering_vector(N_ant)
-    h = np.sqrt(path_loss_lin) * a                     # вектор канала
-    w = h                                               # MRC: w = h
+    h = np.sqrt(path_loss_lin) * a
+    w = h
 
     sigma2 = Es / (SNR_const_dB_lin := 10**(SNR_const_dB/10))
     sigma = np.sqrt(sigma2 / 2)
 
     bits = np.random.randint(0, 2, N_bits_const * bits_per_sym)
     s = modulate(bits)
-    s = s / np.sqrt(np.mean(np.abs(s)**2))             # точная нормировка
-
+    s = s / np.sqrt(np.mean(np.abs(s)**2))
     noise = sigma * (np.random.randn(N_ant, len(s)) + 1j*np.random.randn(N_ant, len(s)))
-    r = h @ s.reshape(1, -1) + noise                    # N_ant × N_sym
-
-    # Одна антенна (первая) + компенсация фазы
+    r = h @ s.reshape(1, -1) + noise
     r_single = r[0, :]
     r_single_comp = r_single * np.exp(-1j * np.angle(h[0]))
 
-    # MRC выход
     y_mrc = (w.conj().T @ r).flatten()
 
-    # Компенсация общей фазы для красивого вида
     phase_ref = np.angle(np.mean(y_mrc * s.conj()))
     y_mrc_comp = y_mrc * np.exp(-1j * phase_ref)
 
