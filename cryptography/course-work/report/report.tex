@@ -1,0 +1,602 @@
+\documentclass[a4paper,12pt]{article}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+
+\setmainfont{Noto Serif}
+\setsansfont{Arial}
+\setmonofont{Consolas}
+
+\usepackage{geometry}
+\geometry{left=3cm, right=1.5cm, top=2cm, bottom=2cm}
+
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{float}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=black,
+    urlcolor=blue
+}
+
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{pystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4,
+    language=Python,
+    extendedchars=true
+}
+\lstset{style=pystyle}
+
+% === МЕЖСТРОЧНЫЙ ИНТЕРВАЛ ===
+\usepackage{setspace}
+\onehalfspacing % Полуторный интервал
+
+\begin{document}
+
+% =======================================================
+% ТИТУЛЬНЫЙ ЛИСТ
+% =======================================================
+\begin{titlepage}
+    \centering
+    \textbf{МИНИСТЕРСТВО ЦИФРОВОГО РАЗВИТИЯ, СВЯЗИ И МАССОВЫХ КОММУНИКАЦИЙ} \\
+    \textbf{РОССИЙСКОЙ ФЕДЕРАЦИИ} \\[1cm]
+    
+    \textbf{Федеральное государственное бюджетное образовательное учреждение} \\
+    \textbf{высшего образования} \\
+    \textbf{«Сибирский государственный университет телекоммуникаций и информатики»} \\[3cm]
+        
+    \textbf{\Large РАСЧЁТНО-ГРАФИЧЕСКАЯ РАБОТА} \\[0.5cm]
+    \textbf{\large по дисциплине: «Защита информации»} \\[0.5cm]
+    \textbf{\large Тема: «Реализация протокола доказательства с нулевым знанием (ZKP) для задачи раскраски графа»} \\[3cm]
+    
+    \begin{flushright}
+        \begin{minipage}{0.4\textwidth}
+            \textbf{Выполнил:} \\
+            Студент группы ИА-232 \\
+            Готфрид М.Е. \\
+        \end{minipage}
+    \end{flushright}
+    
+    \vfill
+    
+    Новосибирск — 2025
+\end{titlepage}
+
+% =======================================================
+% ОГЛАВЛЕНИЕ
+% =======================================================
+\tableofcontents
+\newpage
+
+% =======================================================
+% 1. ПОСТАНОВКА ЗАДАЧИ
+% =======================================================
+\section{Постановка задачи}
+
+\subsection{Вариант задания}
+Согласно варианту №1, необходимо разработать программное средство, реализующее протокол доказательства с нулевым знанием (Zero-Knowledge Proof, ZKP) для задачи «Раскраска графа».
+
+\subsection{Требования к реализации}
+\begin{enumerate}
+    \item Входные данные (структура графа и его раскраска) должны считываться из текстового файла.
+    \item Формат файла:
+    \begin{itemize}
+        \item 1-я строка: количество вершин $N$ и ребер $M$.
+        \item Следующие $M$ строк: пары вершин, образующие ребра.
+        \item Последняя строка: последовательность цветов вершин.
+    \end{itemize}
+    \item Программа должна наглядно демонстрировать работу протокола, где проверяющий (Verifier) не получает информации о раскраске графа, но убеждается в ее корректности.
+    \item Реализация должна включать графический интерфейс.
+\end{enumerate}
+
+\newpage
+
+% =======================================================
+% 2. ТЕОРЕТИЧЕСКАЯ ЧАСТЬ
+% =======================================================
+\section{Теоретические сведения}
+
+\subsection{Доказательство с нулевым знанием}
+Доказательство с нулевым знанием (ZKP) — это криптографический протокол, позволяющий одной стороне (Prover, Доказывающий) убедить другую сторону (Verifier, Проверяющий) в том, что она знает некий секрет (в данном случае — правильную 3-раскраску графа), не раскрывая самого секрета.
+
+\subsection{Описание протокола для раскраски графа}
+Задача раскраски графа является NP-полной. Протокол строится следующим образом:
+
+\begin{enumerate}
+    \item \textbf{Подготовка (Commitment):} Доказывающий знает раскраску $C$. На каждом раунде он генерирует случайную перестановку цветов $\pi$ и применяет её к графу. Полученные цвета вершин скрываются с помощью криптографической функции обязательства. В данной работе используется схема:
+    $$ H = \text{SHA-256}(\text{color} \parallel \text{nonce}) $$
+    где \texttt{nonce} — случайное число, уникальное для каждой вершины в каждом раунде. Доказывающий отправляет хеши $H_1, \dots, H_N$ Проверяющему.
+    
+    \item \textbf{Запрос (Challenge):} Проверяющий выбирает случайное ребро $(u, v)$ и просит Доказывающего раскрыть цвета этих вершин.
+    
+    \item \textbf{Раскрытие (Response):} Доказывающий присылает цвета $c_u, c_v$ и соответствующие соли $nonce_u, nonce_v$.
+    
+    \item \textbf{Проверка (Verification):} Проверяющий вычисляет хеши от полученных данных и сравнивает их с ранее полученными обязательствами. Также он проверяет, что $c_u \neq c_v$.
+\end{enumerate}
+
+Вероятность успешного обмана в одном раунде для графа с $M$ ребрами составляет $(1 - 1/M)$. При повторении протокола $K$ раз вероятность обмана стремится к нулю: $(1 - 1/M)^K$.
+
+\newpage
+
+% =======================================================
+% 3. РЕАЛИЗАЦИЯ
+% =======================================================
+\section{Описание реализации}
+
+Программа разработана на языке \textbf{Python 3.10} с использованием следующих библиотек:
+\begin{itemize}
+    \item \texttt{tkinter} — для создания графического интерфейса пользователя (GUI).
+    \item \texttt{networkx} — для хранения и обработки структуры графа.
+    \item \texttt{matplotlib} — для визуализации графа внутри окна приложения.
+    \item \texttt{hashlib} — для реализации функции SHA-256.
+\end{itemize}
+
+\subsection{Структура классов}
+\begin{itemize}
+    \item \textbf{Prover (Доказывающий):} Хранит исходную раскраску. Метод \texttt{commit\_round()} создает перестановку цветов и хеши. Метод \texttt{reveal(u, v)} возвращает данные для проверки.
+    \item \textbf{Verifier (Проверяющий):} Знает только топологию графа. Метод \texttt{choose\_challenge()} выбирает случайное ребро. Метод \texttt{verify\_round()} выполняет криптографическую проверку.
+    \item \textbf{ZKPApp:} Класс графического интерфейса, связывающий логику протокола с визуализацией.
+\end{itemize}
+
+\subsection{Особенности интерфейса}
+\begin{enumerate}
+    \item Автоматическая генерация тестовых файлов при запуске.
+    \item Возможность выбора файла графа из выпадающего списка.
+    \item Режимы работы: пошаговый (ручной) и автоматический.
+    \item \textbf{Финальное раскрытие:} После успешного прохождения всех раундов (по умолчанию 20), программа демонстрирует исходный полностью раскрашенный граф, подтверждая наличие решения.
+\end{enumerate}
+
+\newpage
+
+% =======================================================
+% 4. РЕЗУЛЬТАТЫ РАБОТЫ
+% =======================================================
+\section{Результаты работы программы}
+
+Ниже представлены скриншоты работы приложения.
+
+\subsection{Начальное состояние}
+При запуске загружается граф, все вершины окрашены в серый цвет, так как Проверяющий не имеет права знать цвета.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{screen_start.png}
+    \caption{Граф загружен и скрыт}
+    \label{fig:start}
+\end{figure}
+
+\subsection{Процесс проверки}
+На каждом шаге выбирается случайное ребро (подсвечено красным), и открываются только две инцидентные вершины. Цвета вершин меняются от раунда к раунду из-за перестановки.
+
+\begin{figure}[H]
+    \centering
+    % ЗАМЕНИТЕ НА ВАШ ФАЙЛ
+    \includegraphics[width=0.7\textwidth]{screen_process.png}
+    \caption{Проверка случайного ребра (Раунд 5)}
+    \label{fig:process}
+\end{figure}
+
+\subsection{Успешное завершение}
+После 20 успешных раундов программа сообщает о победе и раскрывает исходную (статичную) раскраску графа.
+
+\begin{figure}[H]
+    \centering
+    % ЗАМЕНИТЕ НА ВАШ ФАЙЛ
+    \includegraphics[width=0.7\textwidth]{screen_final.png}
+    \caption{Финальный результат: граф корректно раскрашен}
+    \label{fig:final}
+\end{figure}
+
+\newpage
+
+% =======================================================
+% ЗАКЛЮЧЕНИЕ
+% =======================================================
+\section{Заключение}
+
+В ходе выполнения расчетно-графической работы была разработана программа на языке Python, реализующая протокол доказательства с нулевым знанием для задачи раскраски графа.
+
+Реализованы механизмы:
+\begin{itemize}
+    \item Считывания графа из файла.
+    \item Криптографической привязки (Commitment) с использованием SHA-256 и соли.
+    \item Интерактивного доказательства без раскрытия полной информации.
+    \item Визуализации процесса, демонстрирующей суть "нулевого разглашения".
+\end{itemize}
+
+Программа корректно обрабатывает корректные графы и выявляет ошибки раскраски (если загрузить файл с конфликтующими цветами).
+
+\newpage
+
+% =======================================================
+% ПРИЛОЖЕНИЕ (КОД)
+% =======================================================
+\section*{Приложение А. Исходный код программы}
+\addcontentsline{toc}{section}{Приложение А. Исходный код программы}
+
+\begin{lstlisting}[language=Python, caption=Полный код реализации]
+import hashlib
+import random
+import os
+import glob
+import tkinter as tk
+from tkinter import ttk, messagebox
+import networkx as nx
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+# ==========================================
+# 1. ЛОГИКА ZKP (КРИПТОГРАФИЯ)
+# ==========================================
+
+def generate_commitment(color, nonce):
+    """H(color || nonce)"""
+    data = f"{color}{nonce}".encode('utf-8')
+    return hashlib.sha256(data).hexdigest()
+
+def verify_commitment(commitment, color, nonce):
+    return generate_commitment(color, nonce) == commitment
+
+class Prover:
+    def __init__(self, vertices, edges, coloring):
+        self.vertices = vertices
+        self.edges = edges
+        self.coloring = coloring
+        self.visual_color_map = {}
+        # Палитра для отрисовки
+        self.base_palette = [
+            'red', 'green', 'blue', 'orange', 'purple', 
+            'cyan', 'magenta', 'lime', 'pink', 'brown', 'gold', 'teal'
+        ]
+
+    def get_visual_color(self, color_int):
+        """Возвращает название цвета по числу (для фин. отрисовки)"""
+        idx = (color_int - 1) % len(self.base_palette)
+        return self.base_palette[idx]
+
+    def commit_round(self):
+        # 1. Перемешиваем цвета
+        unique_colors = sorted(list(set(self.coloring)))
+        permuted_colors = list(unique_colors)
+        random.shuffle(permuted_colors)
+        
+        mapping = {original: new for original, new in zip(unique_colors, permuted_colors)}
+        
+        commitments = []
+        self.current_permutation = {}
+        self.current_nonces = {}
+        self.visual_color_map = {}
+
+        for i in range(self.vertices):
+            original = self.coloring[i]
+            permuted = mapping[original]
+            nonce = os.urandom(16).hex()
+            
+            # Хеш
+            comm = generate_commitment(permuted, nonce)
+            commitments.append(comm)
+            
+            # Сохраняем данные
+            self.current_permutation[i] = permuted
+            self.current_nonces[i] = nonce
+            
+            # Запоминаем визуальный цвет перестановки для GUI
+            self.visual_color_map[i] = self.get_visual_color(permuted)
+            
+        return commitments
+
+    def reveal(self, u, v):
+        color_u = self.current_permutation[u]
+        nonce_u = self.current_nonces[u]
+        color_v = self.current_permutation[v]
+        nonce_v = self.current_nonces[v]
+        
+        vis_u = self.visual_color_map[u]
+        vis_v = self.visual_color_map[v]
+        
+        return ((color_u, nonce_u), (color_v, nonce_v)), (vis_u, vis_v)
+
+class Verifier:
+    def __init__(self, vertices, edges):
+        self.vertices = vertices
+        self.edges = edges
+
+    def choose_challenge(self):
+        return random.choice(self.edges)
+
+    def verify_round(self, edge, commitments, revealed_data):
+        u, v = edge
+        (color_u, nonce_u), (color_v, nonce_v) = revealed_data
+        
+        # Проверка 1: Обязательства
+        if not verify_commitment(commitments[u], color_u, nonce_u):
+            return False, "Нарушено обязательство (хеш не совпал)"
+        if not verify_commitment(commitments[v], color_v, nonce_v):
+            return False, "Нарушено обязательство (хеш не совпал)"
+        
+        # Проверка 2: Раскраска
+        if color_u == color_v:
+            return False, f"Конфликт: вершины {u} и {v} одного цвета!"
+            
+        return True, "OK"
+
+# ==========================================
+# 2. РАБОТА С ФАЙЛАМИ
+# ==========================================
+
+def create_example_files():
+    """Создает файлы примеров, если их нет."""
+    files = {
+        "graph_1_triangle.txt": "3 3\n0 1\n1 2\n2 0\n1 2 3",
+        "graph_2_house.txt": "5 6\n0 1\n0 2\n1 2\n1 3\n2 4\n3 4\n1 2 3 3 2",
+        "graph_3_bipartite.txt": "4 4\n0 1\n1 2\n2 3\n3 0\n1 2 1 2"
+    }
+    for fname, content in files.items():
+        if not os.path.exists(fname):
+            with open(fname, "w") as f:
+                f.write(content)
+
+def get_txt_files():
+    return glob.glob("graph_*.txt")
+
+def read_graph(filename):
+    try:
+        with open(filename, 'r') as f:
+            lines = [l.strip() for l in f if l.strip()]
+        
+        n, m = map(int, lines[0].split())
+        edges = []
+        curr = 1
+        for _ in range(m):
+            parts = list(map(int, lines[curr].split()))
+            edges.append((parts[0], parts[1]))
+            curr += 1
+            
+        color_str = " ".join(lines[curr:])
+        colors = list(map(int, color_str.split()))
+        
+        if len(colors) != n:
+            return None
+        return n, edges, colors
+    except:
+        return None
+
+# ==========================================
+# 3. GUI ПРИЛОЖЕНИЕ
+# ==========================================
+
+class ZKPApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("РГР: ZKP Раскраска графа")
+        self.root.geometry("900x750")
+
+        # Переменные
+        self.round_num = 0
+        self.max_rounds = 20
+        self.success_count = 0
+        self.auto_running = False
+        self.N = 0
+        self.edges = []
+        self.colors = []
+        
+        # Объекты
+        self.peggy = None
+        self.victor = None
+        self.G = None
+        self.pos = None
+
+        # --- GUI Layout ---
+        
+        # 1. Верхняя панель (выбор файла)
+        top_frame = tk.Frame(root, bg="#f0f0f0", pady=10)
+        top_frame.pack(side=tk.TOP, fill=tk.X)
+        
+        tk.Label(top_frame, text="Файл графа:", bg="#f0f0f0").pack(side=tk.LEFT, padx=10)
+        self.file_combo = ttk.Combobox(top_frame, values=get_txt_files(), state="readonly", width=25)
+        self.file_combo.pack(side=tk.LEFT)
+        if self.file_combo['values']: self.file_combo.current(0)
+            
+        tk.Button(top_frame, text="Загрузить новый граф", command=self.load_graph, bg="#b3e5fc").pack(side=tk.LEFT, padx=10)
+
+        # 2. Статистика
+        self.info_frame = tk.Frame(root)
+        self.info_frame.pack(side=tk.TOP, fill=tk.X, padx=10)
+        
+        self.lbl_status = tk.Label(self.info_frame, text="Ожидание...", font=("Arial", 14, "bold"), fg="gray")
+        self.lbl_status.pack(side=tk.LEFT)
+        
+        self.lbl_round = tk.Label(self.info_frame, text="Раунд: 0/20", font=("Arial", 12))
+        self.lbl_round.pack(side=tk.RIGHT)
+
+        # 3. Canvas
+        self.fig, self.ax = plt.subplots(figsize=(6, 5))
+        self.canvas = FigureCanvasTkAgg(self.fig, master=root)
+        self.canvas.get_tk_widget().pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+
+        # 4. Кнопки управления
+        ctrl_frame = tk.Frame(root, pady=15)
+        ctrl_frame.pack(side=tk.BOTTOM, fill=tk.X)
+        
+        self.btn_next = tk.Button(ctrl_frame, text="Сделать шаг (Space)", command=self.run_step, bg="#e0e0e0", font=("Arial", 11))
+        self.btn_next.pack(side=tk.LEFT, padx=30)
+        
+        self.btn_auto = tk.Button(ctrl_frame, text="Авто-проверка", command=self.toggle_auto, bg="#e0e0e0", font=("Arial", 11))
+        self.btn_auto.pack(side=tk.LEFT, padx=10)
+
+        tk.Button(ctrl_frame, text="Выход", command=root.quit, bg="#ffcccc").pack(side=tk.RIGHT, padx=30)
+        
+        self.root.bind('<space>', lambda e: self.run_step())
+        
+        # Старт
+        self.load_graph()
+
+    def load_graph(self):
+        self.auto_running = False
+        self.btn_auto.config(text="Авто-проверка")
+        
+        fname = self.file_combo.get()
+        if not fname: return
+        
+        data = read_graph(fname)
+        if not data:
+            messagebox.showerror("Ошибка", "Некорректный файл")
+            return
+            
+        self.N, self.edges, self.colors = data
+        
+        self.peggy = Prover(self.N, self.edges, self.colors)
+        self.victor = Verifier(self.N, self.edges)
+        
+        self.round_num = 0
+        self.success_count = 0
+        self.lbl_round.config(text=f"Раунд: 0/{self.max_rounds}")
+        self.lbl_status.config(text="Граф скрыт", fg="black")
+        
+        self.G = nx.Graph()
+        self.G.add_nodes_from(range(self.N))
+        self.G.add_edges_from(self.edges)
+        self.pos = nx.spring_layout(self.G, seed=42)
+        
+        self.draw_graph_state(mode="hidden")
+        print(f"\n--- ЗАГРУЖЕН {fname} ---")
+
+    def draw_graph_state(self, mode="hidden", highlight_edge=None, revealed_nodes=None, final_colors=None):
+        """
+        mode: 
+          'hidden' - всё серое
+          'check' - показывает 2 узла
+          'final' - показывает всё
+        """
+        self.ax.clear()
+        
+        # Базовые настройки
+        node_colors = ['#dddddd'] * self.N
+        edge_colors = ['#555555'] * len(self.edges)
+        width = [1.0] * len(self.edges)
+        title = "Граф скрыт"
+
+        if mode == "check" and revealed_nodes:
+            # Красим только 2 узла
+            u, col_u = revealed_nodes[0]
+            v, col_v = revealed_nodes[1]
+            node_colors[u] = col_u
+            node_colors[v] = col_v
+            title = f"Проверка ребра {highlight_edge}"
+            
+            # Подсветка ребра
+            if highlight_edge:
+                u, v = highlight_edge
+                edges_list = list(self.G.edges())
+                try:
+                    idx = edges_list.index((u, v)) if (u,v) in edges_list else edges_list.index((v, u))
+                    edge_colors[idx] = 'red'
+                    width[idx] = 4.0
+                except: pass
+
+        elif mode == "final":
+            # Красим все узлы в ИСХОДНЫЕ цвета
+            title = "ДОКАЗАТЕЛЬСТВО ПРИНЯТО. ИСХОДНЫЙ ГРАФ."
+            # Генерируем цвета на основе self.colors
+            for i in range(self.N):
+                c_int = self.colors[i]
+                node_colors[i] = self.peggy.get_visual_color(c_int)
+        
+        nx.draw(self.G, self.pos, ax=self.ax, with_labels=True, 
+                node_color=node_colors, edge_color=edge_colors, width=width,
+                node_size=800, font_weight='bold', edgecolors='black')
+        
+        self.ax.set_title(title, fontsize=12)
+        self.canvas.draw()
+
+    def run_step(self):
+        # Если уже всё закончено, ничего не делаем
+        if self.success_count >= self.max_rounds:
+            return
+
+        self.round_num += 1
+        
+        # 1. Peggy
+        commitments = self.peggy.commit_round()
+        # 2. Victor
+        edge = self.victor.choose_challenge()
+        # 3. Reveal
+        crypto, vis_colors = self.peggy.reveal(*edge)
+        # 4. Verify
+        valid, msg = self.victor.verify_round(edge, commitments, crypto)
+        
+        print(f"Раунд {self.round_num}: {msg}")
+        
+        if valid:
+            self.success_count += 1
+            self.lbl_status.config(text="Проверка OK", fg="green")
+            self.lbl_round.config(text=f"Раунд: {self.round_num}/{self.max_rounds}")
+            
+            # Отрисовка текущего шага
+            self.draw_graph_state(mode="check", highlight_edge=edge, 
+                                  revealed_nodes=[(edge[0], vis_colors[0]), (edge[1], vis_colors[1])])
+            
+            # ПРОВЕРКА НА ФИНАЛ
+            if self.success_count == self.max_rounds:
+                self.auto_running = False
+                self.btn_auto.config(text="Готово")
+                # Запускаем финальную отрисовку через небольшую паузу
+                self.root.after(1000, self.show_final_victory)
+                
+        else:
+            self.lbl_status.config(text=f"ОШИБКА: {msg}", fg="red")
+            self.auto_running = False
+            messagebox.showerror("Провал", f"Обман обнаружен!\n{msg}")
+
+        if self.auto_running:
+            self.root.after(600, self.run_step)
+
+    def show_final_victory(self):
+        self.lbl_status.config(text="УСПЕХ! ГРАФ ОКРАШЕН ВЕРНО.", fg="blue")
+        self.draw_graph_state(mode="final")
+        messagebox.showinfo("Победа", "Все проверки пройдены!\nСейчас будет показана истинная раскраска графа.")
+
+    def toggle_auto(self):
+        if self.success_count >= self.max_rounds: return
+        self.auto_running = not self.auto_running
+        if self.auto_running:
+            self.btn_auto.config(text="Стоп")
+            self.run_step()
+        else:
+            self.btn_auto.config(text="Авто-проверка")
+
+if __name__ == "__main__":
+    create_example_files()
+    root = tk.Tk()
+    app = ZKPApp(root)
+    root.mainloop()
+
+\end{lstlisting}
+
+\end{document}
